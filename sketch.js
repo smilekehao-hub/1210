@@ -130,7 +130,7 @@ function connectToClassServer(playerName) {
       });
     }
 
-    // 依照 mp.js 原始定義呼叫：第一個參數為純字串 SERVER_URL，第二個參數為物件 { name: playerName }
+    // 依照 mp.js 實際定義呼叫：connect(url, opt = {})
     MP.connect(SERVER_URL, { name: playerName });
 
     isConnected = true;

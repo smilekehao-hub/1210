@@ -354,12 +354,10 @@ function createStreetLamp(x, z) {
 
 // 統一建置三座方形平台、橋樑與所有場景物件
 function createIslandsAndProps() {
-  // 依據 ISLANDS_DATA 建立三座島嶼
   ISLANDS_DATA.forEach(isl => {
     createPlatform(isl.x, isl.z, isl.size);
   });
 
-  // 依據 BRIDGES_DATA 建立三座橋樑
   BRIDGES_DATA.forEach(b => {
     createBridge(b.x1, b.z1, b.x2, b.z2, b.width);
   });

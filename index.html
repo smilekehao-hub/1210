@@ -12,9 +12,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
   <!-- 2. 載入 Three.js 函式庫 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- 3. 載入 Socket.IO 客戶端（確保老師主機的 mp.js 內部呼叫 io() 時不會報錯） -->
-  <script src="https://cfchen58.synology.me:3443/socket.io/socket.io.js"></script>
-  <!-- 4. 直接從老師的全班共用主機匯入 mp.js（不額外撰寫本地 mp.js） -->
+  <!-- 3. 直接從老師的全班共用主機匯入 mp.js（mp.js 內部會自動載入 socket.io） -->
   <script src="https://cfchen58.synology.me:3443/mp.js"></script>
 
   <style>
