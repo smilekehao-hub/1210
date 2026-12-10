@@ -1,372 +1,240 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
+  <!-- 設定網頁編碼為 UTF-8，確保繁體中文正常顯示 -->
   <meta charset="UTF-8" />
+  <!-- 設定響應式視口 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>淡水模型製作群島 - 3D 互動答題</title>
+  <!-- 設定瀏覽器分頁標題 -->
+  <title>3D 浮空群島 - 全班共用多人連線版</title>
+
+  <!-- 1. 載入 p5.js 函式庫 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+  <!-- 2. 載入 Three.js 函式庫 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- 3. 載入 Socket.IO 客戶端（確保老師主機的 mp.js 內部呼叫 io() 時不會報錯） -->
+  <script src="https://cfchen58.synology.me:3443/socket.io/socket.io.js"></script>
+  <!-- 4. 直接從老師的全班共用主機匯入 mp.js（不額外撰寫本地 mp.js） -->
+  <script src="https://cfchen58.synology.me:3443/mp.js"></script>
+
   <style>
-    * {
-      box-sizing: border-box;
+    /* 消除瀏覽器預設外距並隱藏捲軸 */
+    body, html {
       margin: 0;
       padding: 0;
-      user-select: none;
-      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
-    }
-    body, html {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #1a2a3a;
-    }
-    #canvas-container {
-      width: 100vw;
-      height: 100vh;
-      position: relative;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
     }
 
-    /* 開始與角色穿搭介面 */
-    #start-overlay {
+    /* 進入畫面時的半透明全螢幕遮罩 */
+    #login-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 25, 40, 0.88);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
       display: flex;
       justify-content: center;
       align-items: center;
-      z-index: 100;
-      color: #fff;
-    }
-    .start-card {
-      background: linear-gradient(145deg, #1e293b, #0f172a);
-      border: 2px solid #38bdf8;
-      border-radius: 16px;
-      padding: 28px 36px;
-      width: 440px;
-      max-width: 92vw;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-      text-align: center;
-    }
-    .start-card h1 {
-      font-size: 26px;
-      color: #38bdf8;
-      margin-bottom: 8px;
-      letter-spacing: 1px;
-    }
-    .start-card p.subtitle {
-      font-size: 14px;
-      color: #94a3b8;
-      margin-bottom: 20px;
-    }
-    .outfit-section {
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 22px;
-      text-align: left;
-    }
-    .outfit-section h3 {
-      font-size: 15px;
-      color: #e2e8f0;
-      margin-bottom: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      padding-bottom: 6px;
-    }
-    .outfit-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .outfit-row:last-child {
-      margin-bottom: 0;
-    }
-    .outfit-row label {
-      font-size: 14px;
-      color: #cbd5e1;
-    }
-    .color-options {
-      display: flex;
-      gap: 8px;
-    }
-    .color-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
-    }
-    .color-btn:hover {
-      transform: scale(1.12);
-    }
-    .color-btn.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 8px #38bdf8;
-      transform: scale(1.15);
-    }
-    #btn-start {
-      width: 100%;
-      padding: 14px;
-      font-size: 18px;
-      font-weight: bold;
-      color: #0f172a;
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: filter 0.2s, transform 0.1s;
-    }
-    #btn-start:hover {
-      filter: brightness(1.1);
-    }
-    #btn-start:active {
-      transform: scale(0.98);
+      z-index: 9999;
     }
 
-    /* 遊戲內 HUD */
+    /* 登入卡片樣式 */
+    .login-box {
+      background: #ffffff;
+      padding: 28px 32px;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      width: 320px;
+    }
+
+    .login-box h2 {
+      margin: 0 0 8px 0;
+      color: #0f172a;
+      font-size: 20px;
+    }
+
+    .login-box p {
+      margin: 0 0 18px 0;
+      color: #475569;
+      font-size: 13px;
+    }
+
+    .login-box input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .login-box input:focus {
+      border-color: #2563eb;
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 11px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #ffffff;
+      background: #2563eb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .login-box button:hover {
+      background: #1d4ed8;
+    }
+
+    /* 左上角操作提示與連線狀態列 */
     #hud-top-left {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 12px;
-      padding: 12px 16px;
+      top: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.78);
       color: #f8fafc;
-      z-index: 20;
-      min-width: 230px;
-    }
-    #hud-top-left h2 {
-      font-size: 16px;
-      color: #38bdf8;
-      margin-bottom: 6px;
-    }
-    .progress-list {
-      list-style: none;
-      font-size: 13px;
-      line-height: 1.7;
-    }
-    .progress-list li span.status {
-      float: right;
-      font-weight: bold;
-    }
-    .done { color: #4ade80; }
-    .pending { color: #facc15; }
-
-    #hud-top-right {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      display: flex;
-      gap: 10px;
-      z-index: 20;
-    }
-    .hud-btn {
-      background: rgba(15, 23, 42, 0.85);
-      color: #f8fafc;
-      border: 1px solid rgba(148, 163, 184, 0.5);
-      border-radius: 10px;
       padding: 10px 14px;
-      font-size: 14px;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .hud-btn:hover {
-      background: rgba(30, 41, 59, 0.95);
-      border-color: #38bdf8;
-    }
-
-    #hud-bottom {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      border-radius: 20px;
-      padding: 8px 20px;
-      color: #e2e8f0;
+      border-radius: 10px;
       font-size: 13px;
+      line-height: 1.6;
       z-index: 20;
-      text-align: center;
       pointer-events: none;
     }
 
-    /* 互動提示條 */
-    #interact-prompt {
+    /* 右上角線上人數與進度測試按鈕面板 */
+    #hud-top-right {
       position: fixed;
-      bottom: 64px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #f59e0b;
-      color: #0f172a;
-      font-weight: bold;
-      padding: 8px 18px;
-      border-radius: 20px;
-      font-size: 14px;
-      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.5);
-      display: none;
-      z-index: 25;
-    }
-
-    /* 對話與答題彈窗 */
-    #dialog-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 50;
-    }
-    .dialog-box {
-      background: #1e293b;
-      border: 2px solid #38bdf8;
-      border-radius: 14px;
-      padding: 24px;
-      width: 460px;
-      max-width: 90vw;
-      color: #f8fafc;
-      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
-    }
-    .dialog-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      border-bottom: 1px solid #334155;
-      padding-bottom: 8px;
-    }
-    .dialog-title {
-      font-size: 17px;
-      font-weight: bold;
-      color: #38bdf8;
-    }
-    .dialog-close {
-      background: none;
-      border: none;
-      color: #94a3b8;
-      font-size: 20px;
-      cursor: pointer;
-    }
-    .dialog-body {
-      font-size: 15px;
-      line-height: 1.6;
-      margin-bottom: 16px;
-      color: #e2e8f0;
-    }
-    .quiz-options {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .quiz-opt-btn {
-      background: #0f172a;
-      border: 1px solid #475569;
+      top: 14px;
+      right: 14px;
+      background: rgba(15, 23, 42, 0.78);
       color: #f8fafc;
       padding: 10px 14px;
-      border-radius: 8px;
-      text-align: left;
-      font-size: 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 20;
+      text-align: right;
+    }
+
+    #btn-progress {
+      margin-top: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 6px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
     }
-    .quiz-opt-btn:hover {
-      background: #1e3a5f;
-      border-color: #38bdf8;
+
+    #btn-progress:hover {
+      background: #059669;
     }
-    #dialog-feedback {
-      margin-top: 12px;
-      font-size: 14px;
-      font-weight: bold;
+
+    /* 左下角多人聊天室視窗 */
+    #chat-container {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      width: 300px;
+      background: rgba(15, 23, 42, 0.82);
+      border-radius: 12px;
+      padding: 10px;
+      color: #f8fafc;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #chat-messages {
+      height: 130px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.5;
+      padding-right: 4px;
+      word-break: break-all;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    #chat-input {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: rgba(30, 41, 59, 0.9);
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    #chat-send {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      background: #3b82f6;
+      color: #ffffff;
+      font-size: 13px;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <div id="canvas-container"></div>
 
-  <!-- 開始與穿搭畫面 -->
-  <div id="start-overlay">
-    <div class="start-card">
-      <h1>淡水模型製作群島</h1>
-      <p class="subtitle">走訪四大古蹟島嶼、搭乘環島捷運，通過模型製作考驗！</p>
-
-      <div class="outfit-section">
-        <h3>自訂操控角色穿搭</h3>
-        <div class="outfit-row">
-          <label>帽子 / 髮色</label>
-          <div class="color-options" data-part="hat">
-            <button class="color-btn active" data-color="#ef4444" style="background:#ef4444;" title="熱血紅帽"></button>
-            <button class="color-btn" data-color="#3b82f6" style="background:#3b82f6;" title="工程藍帽"></button>
-            <button class="color-btn" data-color="#f59e0b" style="background:#f59e0b;" title="安全黃帽"></button>
-            <button class="color-btn" data-color="#1e293b" style="background:#1e293b;" title="沉穩黑髮"></button>
-          </div>
-        </div>
-        <div class="outfit-row">
-          <label>上衣配色</label>
-          <div class="color-options" data-part="shirt">
-            <button class="color-btn active" data-color="#38bdf8" style="background:#38bdf8;" title="天空藍"></button>
-            <button class="color-btn" data-color="#10b981" style="background:#10b981;" title="薄荷綠"></button>
-            <button class="color-btn" data-color="#f43f5e" style="background:#f43f5e;" title="珊瑚紅"></button>
-            <button class="color-btn" data-color="#f8fafc" style="background:#f8fafc;" title="純淨白"></button>
-          </div>
-        </div>
-        <div class="outfit-row">
-          <label>下身褲裝</label>
-          <div class="color-options" data-part="pants">
-            <button class="color-btn active" data-color="#1e3a8a" style="background:#1e3a8a;" title="單寧深藍"></button>
-            <button class="color-btn" data-color="#334155" style="background:#334155;" title="工裝炭灰"></button>
-            <button class="color-btn" data-color="#b45309" style="background:#b45309;" title="卡其棕"></button>
-            <button class="color-btn" data-color="#065f46" style="background:#065f46;" title="軍綠色"></button>
-          </div>
-        </div>
-      </div>
-
-      <button id="btn-start">開始遊戲</button>
+  <!-- 進入遊戲前的暱稱輸入視窗 -->
+  <div id="login-overlay">
+    <div class="login-box">
+      <h2>3D 浮空群島探索</h2>
+      <p>連線至全班共用伺服器，與同學即時互動</p>
+      <!-- 暱稱輸入欄位（按下 Enter 也可直接加入） -->
+      <input
+        type="text"
+        id="nickname-input"
+        maxlength="12"
+        placeholder="請輸入你的暱稱（最多12字）"
+        onkeydown="if(event.key==='Enter') handleJoinClick();"
+      />
+      <!-- 直接綁定 onclick="handleJoinClick()" 確保點擊必定觸發 -->
+      <button type="button" id="join-btn" onclick="handleJoinClick()">加入全班世界</button>
     </div>
   </div>
 
-  <!-- 左上角進度面板 -->
+  <!-- 左上角狀態與操作說明 -->
   <div id="hud-top-left">
-    <h2>模型檢定進度 (<span id="score-count">0</span>/4)</h2>
-    <ul class="progress-list">
-      <li>北島．小白宮（工具篇）<span id="status-north" class="status pending">未完成</span></li>
-      <li>東島．紅毛城（打磨篇）<span id="status-east" class="status pending">未完成</span></li>
-      <li>南島．四合院（塗裝篇）<span id="status-south" class="status pending">未完成</span></li>
-      <li>西島．牛津學堂（墨線水貼）<span id="status-west" class="status pending">未完成</span></li>
-    </ul>
+    <div><strong>連線狀態：</strong><span id="conn-status">尚未連線</span></div>
+    <div><strong>移動角色：</strong>W A S D 或 方向鍵</div>
+    <div><strong>視角操作：</strong>左鍵拖曳旋轉｜滾輪縮放｜游標上下調整 FOV</div>
   </div>
 
-  <!-- 右上角控制按鈕 -->
+  <!-- 右上角線上玩家計數與進度同步按鈕 -->
   <div id="hud-top-right">
-    <button id="btn-sound" class="hud-btn">🔊 聲音：開</button>
-    <button id="btn-daynight" class="hud-btn">☀️ 目前：白天</button>
+    <div>目前線上人數：<span id="player-count">1</span> 人</div>
+    <button type="button" id="btn-progress">回報探索進度 (+1)</button>
   </div>
 
-  <!-- 互動提示 -->
-  <div id="interact-prompt">按 [E] 或 [空白鍵] 互動</div>
-
-  <!-- 底部操作說明 -->
-  <div id="hud-bottom">
-    移動：WASD / 方向鍵 ｜ 互動 / 上下捷運：E 或 空白鍵 ｜ 視角旋轉：滑鼠左鍵拖曳 ｜ 縮放：滾輪
-  </div>
-
-  <!-- NPC 對話與題目視窗 -->
-  <div id="dialog-modal">
-    <div class="dialog-box">
-      <div class="dialog-header">
-        <span class="dialog-title" id="dialog-title">NPC 對話</span>
-        <button class="dialog-close" id="dialog-close">✕</button>
-      </div>
-      <div class="dialog-body" id="dialog-body"></div>
-      <div class="quiz-options" id="quiz-options"></div>
-      <div id="dialog-feedback"></div>
+  <!-- 左下角聊天室面板 -->
+  <div id="chat-container">
+    <div id="chat-messages">
+      <div style="color:#93c5fd;">系統：輸入暱稱並加入後即可與全班聊天！</div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="輸入聊天訊息..." maxlength="80" />
+      <button type="button" id="chat-send">送出</button>
     </div>
   </div>
 
-  <!-- 引入 Three.js 與 OrbitControls -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- 依序載入場景建置檔 (scene.js) 與主控邏輯檔 (sketch.js) -->
   <script src="scene.js"></script>
+  <script src="sketch.js"></script>
 </body>
 </html>
