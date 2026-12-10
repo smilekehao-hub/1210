@@ -87,30 +87,24 @@ function connectToClassServer(playerName) {
       statusEl.textContent = 'mp.js 未載入（離線預覽中）';
       statusEl.style.color = '#f87171';
     }
-    appendChatMessage('系統', '無法載入伺服器上的 mp.js，請確認網路或主機狀態（目前為單機漫遊）。', '#f87171');
+    appendChatMessage('系統', '無法載入伺服器上的 mp.js，請確認網路或主機狀態。', '#f87171');
     return;
   }
 
   try {
-    if (statusEl) statusEl.textContent = '連線中...';
-
-    // 第一個參數傳入純字串 SERVER_URL，第二個參數傳入設定物件 { name: playerName }
-    MP.connect(SERVER_URL, { name: playerName });
-
-    isConnected = true;
-    if (statusEl) {
-      statusEl.textContent = `已連線 (${playerName})`;
-      statusEl.style.color = '#4ade80';
-    }
-    appendChatMessage('系統', `歡迎 ${playerName} 加入全班共用世界！`, '#4ade80');
-
-    // 傳送初始出生座標
-    if (MP.move) {
-      MP.move(myState.x, myState.z, myState.facing);
-    }
-
-    // 監聽全班玩家名單與即時座標更新
+    // 監聽 mp.js 內建的真實連線狀態事件
     if (MP.on) {
+      MP.on('status', (state, msg) => {
+        if (statusEl) {
+          statusEl.textContent = msg || state;
+          statusEl.style.color = state === 'error' ? '#f87171' : '#4ade80';
+        }
+        if (state === 'error') {
+          appendChatMessage('系統', msg || '連線發生錯誤', '#f87171');
+        }
+      });
+
+      // 監聽全班玩家名單與即時座標更新
       MP.on('players', (playersList, selfId) => {
         if (selfId) myPlayerId = selfId;
         const list = Array.isArray(playersList) ? playersList : Object.values(playersList || {});
@@ -134,6 +128,17 @@ function connectToClassServer(playerName) {
           appendChatMessage('進度動態', `${sender} 達成了第 ${count} 階段探索！`, '#fbbf24');
         }
       });
+    }
+
+    // 依照 mp.js 原始定義呼叫：第一個參數為純字串 SERVER_URL，第二個參數為物件 { name: playerName }
+    MP.connect(SERVER_URL, { name: playerName });
+
+    isConnected = true;
+    appendChatMessage('系統', `已發起連線，歡迎 ${playerName} 加入全班共用世界！`, '#4ade80');
+
+    // 傳送初始出生座標
+    if (MP.move) {
+      MP.move(myState.x, myState.z, myState.facing);
     }
   } catch (err) {
     console.error('MP 連線錯誤：', err);
