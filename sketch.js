@@ -94,11 +94,8 @@ function connectToClassServer(playerName) {
   try {
     if (statusEl) statusEl.textContent = '連線中...';
 
-    if (MP.connect.length >= 2) {
-      MP.connect(SERVER_URL, playerName);
-    } else {
-      MP.connect({ url: SERVER_URL, name: playerName });
-    }
+    // 直接傳入字串 SERVER_URL 與 playerName 呼叫 MP.connect
+    MP.connect(SERVER_URL, playerName);
 
     isConnected = true;
     if (statusEl) {
@@ -107,10 +104,12 @@ function connectToClassServer(playerName) {
     }
     appendChatMessage('系統', `歡迎 ${playerName} 加入全班共用世界！`, '#4ade80');
 
+    // 傳送初始出生座標
     if (MP.move) {
       MP.move(myState.x, myState.z, myState.facing);
     }
 
+    // 監聽全班玩家名單與即時座標更新
     if (MP.on) {
       MP.on('players', (playersList, selfId) => {
         if (selfId) myPlayerId = selfId;
@@ -121,6 +120,7 @@ function connectToClassServer(playerName) {
       });
     }
 
+    // 監聽聊天室與自訂廣播訊息
     if (MP.onMessage) {
       MP.onMessage((data) => {
         if (!data) return;
@@ -211,8 +211,7 @@ function handleLocalPlayerMovement(time) {
     myState.facing = Math.atan2(worldDX, worldDZ);
     localPlayer.group.rotation.y = myState.facing;
 
-    // 碰撞邊界檢測與貼邊滑行邏輯：
-    // 1. 先測試 X 與 Z 同時移動後的目標點是否位於陸地或橋樑上
+    // 碰撞邊界檢測與貼邊滑行邏輯
     const targetX = myState.x + worldDX;
     const targetZ = myState.z + worldDZ;
     let moved = false;
@@ -222,7 +221,6 @@ function handleLocalPlayerMovement(time) {
       myState.z = targetZ;
       moved = true;
     } else {
-      // 2. 若斜向撞到邊界，分別測試單獨沿 X 軸或單獨沿 Z 軸移動（實現順暢貼邊滑行，不卡死）
       if (isWalkablePosition(targetX, myState.z)) {
         myState.x = targetX;
         moved = true;
@@ -233,7 +231,6 @@ function handleLocalPlayerMovement(time) {
       }
     }
 
-    // 若成功在陸地或橋上移動，則更新位置、攝影機跟隨與伺服器同步
     if (moved) {
       localPlayer.group.position.set(myState.x, 0, myState.z);
       cameraTarget.set(myState.x, 0, myState.z);
@@ -251,7 +248,6 @@ function handleLocalPlayerMovement(time) {
         lastMoveSentTime = now;
       }
     } else {
-      // 頂住邊界無法前進時雙腿歸零
       localPlayer.leftLeg.rotation.x = 0;
       localPlayer.rightLeg.rotation.x = 0;
     }
