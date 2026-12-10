@@ -94,8 +94,19 @@ function connectToClassServer(playerName) {
   try {
     if (statusEl) statusEl.textContent = '連線中...';
 
-    // 直接傳入字串 SERVER_URL 與 playerName 呼叫 MP.connect
-    MP.connect(SERVER_URL, playerName);
+    // 檢查 MP.connect 的函式定義特徵，自動匹配老師 mp.js 的參數格式
+    const fnStr = MP.connect.toString();
+    if (fnStr.includes('serverUrl')) {
+      MP.connect({ serverUrl: SERVER_URL, name: playerName, nickname: playerName });
+    } else if (fnStr.includes('host')) {
+      MP.connect({ host: SERVER_URL, name: playerName, nickname: playerName });
+    } else if (fnStr.includes('{') && fnStr.indexOf('{') < fnStr.indexOf(')')) {
+      // 若第一個參數是解構物件（例如 connect({ url, name })）
+      MP.connect({ url: SERVER_URL, name: playerName, nickname: playerName });
+    } else {
+      // 若是單一字串參數或 (url, name) 形式
+      MP.connect(SERVER_URL, playerName);
+    }
 
     isConnected = true;
     if (statusEl) {
@@ -137,6 +148,8 @@ function connectToClassServer(playerName) {
     }
   } catch (err) {
     console.error('MP 連線錯誤：', err);
+    // 在聊天室印出 MP.connect 原始簽章，方便確認參數名稱
+    console.log('MP.connect 定義：', MP.connect.toString());
     if (statusEl) {
       statusEl.textContent = '連線發生錯誤';
       statusEl.style.color = '#f87171';
